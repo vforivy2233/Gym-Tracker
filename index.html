@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Gym Tracker">
+<meta name="theme-color" content="#141315">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>5-Day Gym Tracker</title>
+<meta name="claude:search" content="A mobile workout tracker for a five-day gym program. Log weight and reps for each set, tick off exercises, keep machine notes, run rest timers and track weekly progress. Dark, iPhone-style app with day tabs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: sticky header (week progress + day tabs), one column of cards, floating rest timer */
+:root{color-scheme:dark;--bg:#141315;--card:#1f1d21;--raise:#2b282e;--text:#f2eef0;--mute:#a29ca4;--accent:#d9a7a0;--on:#231615;--ok:#a9c4a4;--line:#35313a;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font:16px/1.45 var(--font)}
+.wrap{max-width:520px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{padding-block:10px}
+.week{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-bottom:8px}
+.dots{display:flex;gap:4px}.dots i{width:22px;height:5px;border-radius:3px;background:var(--raise);transition:background .3s}.dots i.on{background:var(--ok)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--card);padding:4px;border-radius:14px}
+button,a.btn{font:inherit;color:inherit;border:0;background:var(--raise);border-radius:12px;min-height:46px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;transition:background .2s,transform .1s}
+button:active,a.btn:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs button{background:none;color:var(--mute);font-size:14px;font-weight:600;padding:0;border-radius:11px}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--on)}
+.tabs button.done:not([aria-selected=true]){color:var(--ok)}
+html,body{overflow-x:clip}
+main{padding-block:16px calc(190px + env(safe-area-inset-bottom,0px))}
+main.in{animation:in .28s ease}
+@keyframes in{from{opacity:.2;transform:translateX(var(--from,16px))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h1{font-size:25px;line-height:1.2;margin:0 0 4px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:13px;color:var(--mute);font-weight:600;margin:24px 0 8px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.box{background:var(--card);border-radius:18px;margin-bottom:12px;overflow:hidden}
+details>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;font-size:14px;font-weight:600}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";color:var(--mute);font-size:20px}
+details[open]>summary::after{content:"−"}
+details p{margin:0;padding:0 16px 14px;color:var(--mute);font-size:14px}
+.flow{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;width:100%;background:none;text-align:left;justify-content:flex-start;border-radius:0}
+.flow~.flow{border-top:1px solid var(--line)}
+.flow small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.tick{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent;font-weight:800;transition:.2s}
+[aria-pressed=true] .tick{background:var(--ok);border-color:var(--ok);color:#16210f}
+.card{padding:14px}
+.card.done{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.top{display:flex;gap:10px;align-items:flex-start}
+.top h3{margin:0;font-size:17px;line-height:1.3;flex:1;min-width:0}
+.top h3 span{display:block;font-size:14px;font-weight:500;color:var(--accent);margin-top:3px}
+.check{background:none;padding:0;width:48px;height:48px;min-height:48px;flex:none;margin:-6px -6px 0 0}
+.check .tick{width:36px;height:36px}
+.actions{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin:12px 0}
+.actions>.btn,.actions>button{font-size:14px;padding:0 6px;white-space:nowrap}
+.actions [aria-expanded=true]{background:var(--accent);color:var(--on)}
+.actions .has:not([aria-expanded=true])::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.cue{margin:0 0 12px;font-size:14px;padding:10px 12px;background:var(--bg);border-radius:12px}
+textarea,input{font:16px var(--font);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;width:100%;min-width:0}
+textarea{padding:10px 12px;min-height:92px;resize:vertical;margin-bottom:12px;display:block}
+input{height:46px;text-align:center;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;margin-top:6px}
+.row.h{font-size:12px;color:var(--mute);text-align:center;margin:0}
+.row b{font-size:13px;color:var(--mute);font-weight:600}
+.wide{width:100%;font-weight:600;margin-top:10px}
+.primary{background:var(--accent);color:var(--on)}
+.primary.done{background:var(--ok);color:#16210f}
+.quiet{background:var(--card)}
+.backup{margin-top:24px}.backup .in{padding:0 14px 14px}.backup .in p{padding:0 0 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status{font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:8;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.timer{max-width:500px;margin:0 auto;background:#29262d;border:1px solid var(--line);border-radius:22px;padding:10px;box-shadow:0 10px 30px #0009;position:relative;overflow:hidden}
+.timer .fill{position:absolute;left:0;top:0;height:3px;background:var(--accent);width:0}
+.clock{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.clock output{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;padding-left:6px;line-height:1}
+.clock output small{font-size:12px;font-weight:500;color:var(--mute);margin-left:8px}
+.clock button{min-height:44px;font-size:14px;min-width:76px;background:#38343d}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.presets button{background:#38343d;font-weight:700}
+.presets button.on{background:var(--accent);color:var(--on)}
+.timer.up{animation:flash 1s ease 4;background:var(--ok);color:#16210f}
+.timer.up small{color:#16210f}.timer.up button{color:var(--text)}.timer.up button.on{color:var(--on)}
+@keyframes flash{50%{filter:brightness(1.35)}}
+button:disabled{opacity:.4}
+</style>
+
+<header><div class="wrap">
+  <div class="week"><span id="weekText" aria-live="polite"></span><div class="dots" id="dots"></div></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<div class="wrap"><main id="main"></main></div>
+<div class="bar"><div class="timer" id="timer">
+  <div class="fill" id="fill"></div>
+  <div class="clock"><output id="time">0:00<small>Rest timer</small></output>
+    <button id="pause" disabled>Pause</button><button id="reset" disabled>Reset</button></div>
+  <div class="presets" id="presets"></div>
+</div></div>
+
+<script>
+const E=(name,sets,reps,cue,extra)=>({name,sets,reps,cue,extra});
+const DAYS=[
+{title:"Glutes & Posterior Chain",cardio:"25–30",ex:[
+E("Hip Thrust Machine",4,"8–10","2-second squeeze at the top, keep chin tucked, ribs down."),
+E("45° Glute-Focused Back Extension",3,"12–15","Chin tucked, upper back slightly rounded, push hips into pad to isolate glutes."),
+E("Lying Leg Curl",3,"10–12","Keep hips pressed into the pad; control the negative slowly."),
+E("Seated Hip Abduction Machine",3,"15–20","Slight forward lean to target upper/outer glutes; pause at the widest point."),
+E("Hanging Knee Raises / Captain’s Chair",3,"12–15","Curl your pelvis up slightly at the top so your abs work, not just hip flexors.")]},
+{title:"Sculpted Back & Posture",cardio:"25–30",ex:[
+E("Lat Pulldown (Wide Grip)",3,"10–12","Pull elbows down toward your hips, chest up, don't swing backward."),
+E("Assisted Pull-Up Machine",3,"8–10","Log assistance weight in kg. Full stretch at bottom, pull collarbone toward bar.",{assist:true}),
+E("Seated Cable Row",3,"10–12","Pull toward lower ribs, squeeze shoulder blades together for 1 second."),
+E("Face Pulls (Rope)",3,"15","Pull rope toward forehead/ears with thumbs pointing back to fix rolled shoulders."),
+E("Rear Delt Pec Deck (Reverse Fly)",3,"15","Keep a slight bend in elbows and push outward with the back of your shoulders.")]},
+{title:"Thighs, Inner Thighs & Glutes",cardio:"25–30",ex:[
+E("Leg Press (High & Wide Stance)",4,"10–12","Feet high and wide to emphasize glutes and inner thighs without over-bulking front quads."),
+E("Sumo Goblet Squat",3,"12","Wide stance, toes pointed slightly out, sit straight down keeping chest tall."),
+E("Seated Leg Curl",3,"10–12","Lock the thigh pad tight and squeeze hamstrings under control."),
+E("Leg Extension",3,"12–15","Pause 1 second at the top for clean quad definition."),
+E("Hip Adduction Machine (Inner Thigh)",3,"15","Slow, controlled open and squeeze inward; don't let the pads slam.")]},
+{title:"Shoulders, Arms & Mid-Back",cardio:"25–30",ex:[
+E("Machine Shoulder Press",3,"10–12","Keep lower back flush against the pad and press smoothly overhead."),
+E("Lat Pulldown (Close / Neutral Grip)",3,"10–12","Drive elbows straight down close to your sides to target lower lats."),
+E("Chest-Supported Machine Row",3,"10–12","Squeeze shoulder blades together at the top without shrugging. If the machine is taken, do a Single-Arm Dumbbell Row."),
+E("Dumbbell Lateral Raises",4,"12–15","Raise arms slightly forward of your torso up to shoulder height; lead with elbows."),
+E("Cable Tricep Rope Pushdowns",3,"12–15","Pin elbows to your sides and split the rope apart at the bottom."),
+E("Overhead Tricep Extension",3,"12","Keep elbows tucked near your head and get a full stretch behind your neck.")]},
+{title:"Glute Isolation, Back Detail, Abs & Long Cardio",cardio:"45–50",ex:[
+E("Straight-Arm Cable Pulldown",3,"12–15","Keep arms mostly straight, pull bar down to thighs to tighten lats and bra-line area."),
+E("45° Back Extension (Upper-Back Focus)",3,"12–15","Keep back flat and squeeze shoulder blades at the top for center-back definition."),
+E("Cable Glute Kickbacks",3,"12–15","<b>Set up:</b> pulley at the lowest notch, cuff on the working ankle. Face the machine, hold the frame and step back until the cable is tight. Lean forward a little from the hips, with a soft bend in both knees.<br><b>Move:</b> brace your stomach, push your heel back and slightly out, squeeze for 1 second, then return slowly.<br><b>Check:</b> start light. If your lower back arches or your hips twist, shorten the kick or drop the weight.",{leg:true}),
+E("Cable Hip Abduction",3,"15","Ankle strap on low pulley, stand sideways, sweep working leg smoothly out to the side.",{leg:true}),
+E("Cable Crunch (Kneeling)",3,"12–15","Hold rope beside ears, round your ribcage down toward your belly button—don't just bow at the hips.")]}];
+DAYS[1].ex.push(E("Cable Lateral Raises",3,"12–15","Cable set low, lead with the elbow, raise to shoulder height and lower slowly.",{id:"d1lat"}));
+DAYS[2].ex.push(E("Hanging Knee Raises / Captain’s Chair",3,"12–15","Curl your pelvis up at the top and lower without swinging.",{id:"d2knee"}));
+DAYS[4].ex.unshift(E("Hip Thrust Machine",3,"12–15","Lighter than Day 1. Pause at the top, chin tucked, ribs down.",{id:"d4hip"}));
+
+const KEY="gym5.v1", $=id=>document.getElementById(id);
+const blank=()=>({day:0,sets:{},notes:{},done:{},flow:{},complete:{},tip:false});
+let S=blank(), canSave=true;
+try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){canSave=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false;header()}}
+if(!(S.day>=0&&S.day<5))S.day=0;
+const open={};  // which cue / notes panels are showing
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function header(){
+  const n=DAYS.filter((_,i)=>S.complete[i]).length;
+  $("weekText").textContent=canSave?(n===5?"Week complete, 5 of 5 days":`This week: ${n} of 5 days`):"Saving is blocked in this browser";
+  $("dots").innerHTML=DAYS.map((_,i)=>`<i class="${S.complete[i]?"on":""}"></i>`).join("");
+  $("tabs").innerHTML=DAYS.map((_,i)=>`<button role="tab" data-day="${i}" aria-selected="${i===S.day}" class="${S.complete[i]?"done":""}">Day ${i+1}${S.complete[i]?" ✓":""}</button>`).join("");
+}
+function flowItems(d){return [
+["Dynamic warm-up · 5–8 min","Leg swings, hip circles, bodyweight glute bridges, arm circles"],
+["Lifting workout · 50–60 min",`${d.ex.length} exercises below. Do 1–2 light practice sets before your first big lift`],
+["Static stretch · 5–8 min","Hold 30–45s per side: chest doorway, lats, hip flexors, hamstrings, figure-4 glutes"],
+[`Cardio finisher · ${d.cardio} min`,"Incline treadmill walk (8–12% incline, 4.5–5.5 km/h) or StairMaster, at a pace where you can still talk in short sentences"]]}
+
+const yt=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q).replace(/%20/g,"+");
+const restFor=n=>/Hip Thrust|Leg Press/.test(n)?"120s":/Straight-Arm/.test(n)?"75s":/Pulldown|Pull-Up|Row|Shoulder Press|Squat|Leg Curl|Back Extension/.test(n)?"90s":"60–75s";
+function card(x,i){
+  const id=(x.extra&&x.extra.id)||`d${S.day}e${DAYS[S.day].ex.filter(y=>!(y.extra&&y.extra.id)).indexOf(x)}`, v=S.sets[id]||[], done=!!S.done[id], o=open[id]||{}, note=S.notes[id]||"";
+  const url="https://www.youtube.com/results?search_query="+encodeURIComponent(`how to do ${x.name} proper form`).replace(/%20/g,"+");
+  const per=x.extra&&x.extra.leg, assist=x.extra&&x.extra.assist;
+  let rows="";
+  for(let s=0;s<x.sets;s++){const r=v[s]||{};rows+=`<div class="row"><b>Set ${s+1}</b>
+  <input id="${id}-${s}-kg" data-set="${id}" data-i="${s}" data-f="kg" inputmode="decimal" autocomplete="off" value="${esc(r.kg||"")}" placeholder="–" aria-label="${esc(x.name)} set ${s+1} ${assist?"assistance":"weight"} in kg">
+  <input id="${id}-${s}-reps" data-set="${id}" data-i="${s}" data-f="reps" inputmode="numeric" autocomplete="off" value="${esc(r.reps||"")}" placeholder="–" aria-label="${esc(x.name)} set ${s+1} reps${per?" per leg":""}"></div>`}
+  return `<article class="box card ${done?"done":""}">
+  <div class="top"><h3>${x.name}<span>${x.sets} sets × ${x.reps} reps${per?" per leg":""} · rest ${restFor(x.name)}</span></h3>
+  <button class="check" data-done="${id}" aria-pressed="${done}" aria-label="Mark ${esc(x.name)} complete"><span class="tick">✓</span></button></div>
+  <div class="actions"><a class="btn" href="${url}" target="_blank" rel="noopener">▶ Watch Form</a>
+  <button data-panel="cue" data-id="${id}" aria-expanded="${!!o.cue}">ⓘ Cue</button>
+  <button data-panel="note" data-id="${id}" aria-expanded="${!!o.note}" class="${note?"has":""}">✎ Notes</button></div>
+  <p class="cue" id="${id}-cue" ${o.cue?"":"hidden"}>${x.cue}${assist?" To progress, lower the assistance.":""}</p>
+  <textarea id="${id}-note" data-note="${id}" ${o.note?"":"hidden"} aria-label="Personal notes for ${esc(x.name)}" placeholder="Seat height, pin, cable height, grip, reminders">${esc(note)}</textarea>
+  <div class="row h"><span></span><span>${assist?"Assist (kg)":"Weight (kg)"}</span><span>${per?"Reps / leg":"Reps"}</span></div>${rows}</article>`;
+}
+function render(){
+  const i=S.day, d=DAYS[i], f=S.flow[i]||[];
+  header();
+  $("main").innerHTML=`<h1>${d.title}</h1><p class="sub">Day ${i+1} · ${d.ex.length} exercises · ${d.cardio} min cardio</p>
+  <details class="box" id="tip" ${S.tip?"open":""}><summary>Progression rule</summary><p>When you hit the top rep number on all sets with clean form, bump the weight up by the smallest increment next week. Choose a weight where you finish each set with only 1–2 good reps left in you.</p></details>
+  <h2>Session flow</h2><div class="box">${flowItems(d).map((t,k)=>`<button class="flow" data-flow="${k}" aria-pressed="${!!f[k]}"><span class="tick">✓</span><span>${t[0]}<small>${t[1]}</small></span></button>`).join("")}</div>
+  <h2>Exercises</h2>${d.ex.map(card).join("")}
+  <button class="wide primary ${S.complete[i]?"done":""}" data-act="complete">${S.complete[i]?`✓ Day ${i+1} complete (tap to undo)`:`Complete Day ${i+1}`}</button>
+  <button class="wide quiet" data-act="week">Start new week</button>
+  <details class="box backup"><summary>Backup and restore</summary><div class="in">
+  <p>Your log lives only in this browser. Copy a backup now and then and paste it into your Notes app.</p>
+  <textarea id="backup" aria-label="Backup text" placeholder="Paste a backup here to restore it"></textarea>
+  <div class="two"><button data-act="copy">Copy backup</button><button data-act="restore">Restore</button></div>
+  <div class="status" id="status" role="status"></div></div></details>`;
+  $("tip").addEventListener("toggle",e=>{S.tip=e.target.open;save()});
+}
+
+// Two-tap confirmation, since browser pop-ups are not reliable
+function confirmTap(b,label){
+  if(b.dataset.armed)return true;
+  const old=b.textContent;b.dataset.armed=1;b.textContent=label;
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=old}},3500);
+  return false;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const ds=b.dataset;
+  if(ds.day!==undefined){const n=+ds.day;if(n===S.day)return;
+    const m=$("main");m.style.setProperty("--from",n>S.day?"24px":"-24px");S.day=n;save();render();
+    m.classList.remove("in");void m.offsetWidth;m.classList.add("in");window.scrollTo(0,0)}
+  else if(ds.done){const on=!S.done[ds.done];S.done[ds.done]=on;save();b.setAttribute("aria-pressed",on);b.closest(".card").classList.toggle("done",on)}
+  else if(ds.flow!==undefined){const f=S.flow[S.day]||(S.flow[S.day]=[]);f[ds.flow]=!f[ds.flow];save();b.setAttribute("aria-pressed",!!f[ds.flow])}
+  else if(ds.panel){const o=open[ds.id]||(open[ds.id]={}), on=o[ds.panel]=!o[ds.panel];b.setAttribute("aria-expanded",on);$(`${ds.id}-${ds.panel}`).hidden=!on}
+  else if(ds.act==="complete"){S.complete[S.day]=!S.complete[S.day];save();const y=scrollY;render();scrollTo(0,y)}
+  else if(ds.act==="week"){if(!confirmTap(b,"Tap again to clear all checkmarks"))return;
+    S.done={};S.flow={};S.complete={};S.day=0;save();render();scrollTo(0,0)}
+  else if(ds.act==="copy"){const t=$("backup");t.value=JSON.stringify(S);
+    const sel=()=>{t.select();$("status").textContent="Text selected. Copy it manually."};
+    navigator.clipboard?navigator.clipboard.writeText(t.value).then(()=>$("status").textContent="Backup copied",sel):sel()}
+  else if(ds.act==="restore"){let d;
+    try{d=JSON.parse($("backup").value);if(!d||typeof d.sets!=="object")throw 0}catch(x){$("status").textContent="That isn't a full backup. Paste the whole copied text.";return}
+    if(!confirmTap(b,"Tap again to replace"))return;
+    S=Object.assign(blank(),d);if(!(S.day>=0&&S.day<5))S.day=0;save();render();scrollTo(0,0)}
+});
+document.addEventListener("input",e=>{
+  const t=e.target,ds=t.dataset;
+  if(ds.set){const a=S.sets[ds.set]||(S.sets[ds.set]=[]);(a[ds.i]||(a[ds.i]={}))[ds.f]=t.value;save()}
+  else if(ds.note){S.notes[ds.note]=t.value;save();document.querySelector(`[data-panel=note][data-id="${ds.note}"]`).classList.toggle("has",!!t.value)}
+});
+
+// Rest timer: based on the end time, so it stays accurate if the screen locks
+const TK="gym5.timer";
+let T={total:0,end:0,left:0}, tick=null, audio=null;
+try{T=Object.assign(T,JSON.parse(localStorage.getItem(TK))||{})}catch(e){}
+const keepT=()=>{try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}};
+$("presets").innerHTML=[60,75,90,120].map(s=>`<button data-sec="${s}">${s}s</button>`).join("");
+function paint(label){
+  const left=T.end?Math.max(0,Math.ceil((T.end-Date.now())/1000)):T.left;
+  $("time").innerHTML=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}<small>${label||(T.end?"Resting":left?"Paused":"Rest timer")}</small>`;
+  $("fill").style.width=T.total&&left?(left/T.total*100)+"%":"0";
+  $("pause").textContent=(!T.end&&T.left)?"Resume":"Pause";
+  $("pause").disabled=!T.end&&!T.left; $("reset").disabled=!T.total;
+  document.querySelectorAll("[data-sec]").forEach(b=>b.classList.toggle("on",+b.dataset.sec===T.total));
+  return left;
+}
+function unlock(){try{const C=window.AudioContext||window.webkitAudioContext;audio=audio||new C();if(audio.state!=="running")audio.resume()}catch(e){}}
+function beep(){if(!audio)return;try{[0,.25,.5].forEach(at=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;
+  o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.18);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)})}catch(e){}}
+function run(){clearInterval(tick);tick=setInterval(()=>{
+  if(paint()>0)return;
+  clearInterval(tick);T.end=0;T.left=0;keepT();paint("Time's up");
+  $("timer").classList.add("up");beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);
+},250)}
+$("timer").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  unlock();$("timer").classList.remove("up");
+  if(b.dataset.sec){const s=+b.dataset.sec;T={total:s,end:Date.now()+s*1000,left:s};run()}
+  else if(b.id==="pause"){if(T.end){T.left=Math.ceil(Math.max(0,T.end-Date.now())/1000);T.end=0;clearInterval(tick)}else{T.end=Date.now()+T.left*1000;run()}}
+  else{T={total:0,end:0,left:0};clearInterval(tick)}
+  keepT();paint();
+});
+if(T.end&&T.end<=Date.now())T={total:0,end:0,left:0};
+render();paint();if(T.end)run();
+</script>
+</body>
+</html>
